@@ -30,12 +30,14 @@ def _mock_response(data: dict, *, code: str = "1", msg: str = "成功") -> httpx
 
 
 class ProspectMCPServerTest(unittest.TestCase):
-    def test_30_tools_registered_with_contract_meta(self) -> None:
-        self.assertEqual(len(mcp_server.ROUTES), 30)
-        self.assertEqual(len(mcp_server.TOOLS), 30)
+    def test_29_tools_registered_with_contract_meta(self) -> None:
+        self.assertEqual(len(mcp_server.ROUTES), 29)
+        self.assertEqual(len(mcp_server.TOOLS), 29)
         self.assertEqual(len(mcp_server.ADVANCED_FILTER_ALLOW_FIELDS), 236)
+        self.assertNotIn("66a0c04f3049600c5e865304", mcp_server.ROUTES)
         tool_names = [t.name for t in mcp_server.TOOLS]
         self.assertEqual(len(tool_names), len(set(tool_names)))
+        self.assertNotIn("prospect_query_enterprise_contacts", tool_names)
         for tool in mcp_server.TOOLS:
             meta = tool.meta or {}
             self.assertEqual(meta.get("prospect_query_contract"), "v1")
@@ -147,17 +149,8 @@ class ProspectMCPServerTest(unittest.TestCase):
                 mcp_server._validate_call(pid, {})
             self.assertEqual(ctx.exception.code, "invalid_argument", msg=pid)
 
-    def test_contact_type_enum_and_bidding_validation(self) -> None:
-        ok = mcp_server._validate_call(
-            "66a0c04f3049600c5e865304",
-            {"matchKeyword": "测试有限公司", "keywordType": "name", "contactType": 0},
-        )
-        self.assertEqual(ok["contactType"], 0)
-        with self.assertRaises(mcp_server.Fault):
-            mcp_server._validate_call(
-                "66a0c04f3049600c5e865304",
-                {"matchKeyword": "测试有限公司", "contactType": 9},
-            )
+    def test_bidding_validation_and_contacts_route_removed(self) -> None:
+        self.assertNotIn("66a0c04f3049600c5e865304", mcp_server.ROUTES)
         ok_bid = mcp_server._validate_call(
             "66bf124bf134a4c21b4fc34c",
             {
@@ -304,7 +297,7 @@ class ProspectMCPServerTest(unittest.TestCase):
         finally:
             srv.close()
 
-    def test_all_30_tools_validate_and_project_realistic_payloads(self) -> None:
+    def test_all_29_tools_validate_and_project_realistic_payloads(self) -> None:
         sample_filter = '{"must":[{"operStatus_v2":[{"eq":[["营业"]]}]}]}'
         sample_calls: dict[str, tuple[dict, dict]] = {
             "prospect_query_advanced_filter_preview": (
@@ -418,10 +411,6 @@ class ProspectMCPServerTest(unittest.TestCase):
             "prospect_query_enterprise_litigation": (
                 {"matchKeyword": "乙新能源有限公司"},
                 {"caTotal": 0, "enforcementTotal": 0, "edTotal": 0, "limitedTotal": 0},
-            ),
-            "prospect_query_enterprise_contacts": (
-                {"matchKeyword": "乙新能源有限公司", "contactType": 0},
-                {"contactCount": 1, "contactList": [{"contact": "13800000000", "contactType": 0, "contactCategorys": ["年报"]}]},
             ),
             "prospect_query_office_details": (
                 {"matchKeyword": "乙新能源有限公司"},

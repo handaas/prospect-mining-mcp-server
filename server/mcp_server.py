@@ -584,7 +584,6 @@ _STRUCTURED_FIELDS: dict[str, str] = {
     "enforcementList": "_id efCaseNumber efCaseCreateTime",
     "edList": "_id efDishonestCaseNumber efDishonestCaseCreateTime",
     "limitedList": "_id efCaseNumberDetail efCaseCreateTime",
-    "contactList": "contact contactType contactName contactCategorys detectNotExists financialAgent recommend",
 }
 
 _IDENTITY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -747,7 +746,6 @@ FIELD_DESCRIPTIONS: dict[str, str] = {
     "province": "注册省份。",
     "city": "注册城市。",
     "district": "注册区县。",
-    "contactType": "联系方式类型整数枚举：0=手机、1=座机、2=邮箱；仅在用户明确授权查询联系方式时使用。",
 }
 
 
@@ -961,7 +959,7 @@ def main() -> None:
 
 
 # ==============================================================================
-# 固定数据产品定义：30 个旷湖数据产品（高筛引擎 5 + 产业链/反向召回 11 + 补全核验风险 14）
+# 固定数据产品定义：29 个旷湖数据产品（高筛引擎 5 + 产业链/反向召回 11 + 补全核验风险 13）
 # ==============================================================================
 _MATCH_KEYWORD = {"name": "matchKeyword", "type": "string", "required": True}
 _KEYWORD_TYPE = {
@@ -1397,7 +1395,7 @@ ROUTES: dict[str, dict[str, Any]] = {
         "time": {"basis": "snapshot", "fields": [], "note": "当前区域培育高潜企业快照。"},
     },
 
-    # ---------- C. 候选补全、核验、风险与可选触达（14 个） ----------
+    # ---------- C. 候选补全、核验与风险排查（13 个） ----------
     "66dbccbec7a7e3460f5e613f": {
         "tool_name": "prospect_query_enterprise_base",
         "name": "工商照面",
@@ -1611,29 +1609,10 @@ ROUTES: dict[str, dict[str, Any]] = {
         },
         "time": {"basis": "snapshot", "fields": [], "note": "涉诉、被执行、失信与限高概况，用于潜客风险排查。"},
     },
-    "66a0c04f3049600c5e865304": {
-        "tool_name": "prospect_query_enterprise_contacts",
-        "name": "联系方式",
-        "group": "reach",
-        "inputs": {
-            "fields": [
-                _MATCH_KEYWORD,
-                _KEYWORD_TYPE,
-                {"name": "contactType", "type": "integer", "required": False, "min": 0, "max": 2, "enum": [0, 1, 2]},
-            ],
-            "note": "仅在用户明确开启触达信息查询时调用；返回经过合规清洗的公开企业联系方式。",
-        },
-        "response": {
-            "record_paths": ["contactList"],
-            "split_keys": ["contactList.contact"],
-            "evidence": ["contactCount", "contactList"],
-        },
-        "time": {"basis": "snapshot", "fields": [], "note": "当前公开联系方式快照；触达前请遵守合规要求。"},
-    },
     "6786528b1677add9f934358f": {
         "tool_name": "prospect_query_office_details",
         "name": "办公地址明细",
-        "group": "reach",
+        "group": "enrich",
         "inputs": {
             "fields": [
                 _MATCH_KEYWORD,

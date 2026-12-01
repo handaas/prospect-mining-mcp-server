@@ -6,9 +6,9 @@
 
 - **高级筛选引擎（5 个工具）**：236 字段 `filter` 条件组实时预览（总数与首页/翻页样本）、≤100,000 家大批量异步导出任务创建与结果获取，以及 11 参数轻量高筛计数与列表查询。
 - **产业链下游与多维反向召回（11 个工具）**：按自身产品推荐下游行业/产品、产业链潜客搜索，以及按产品、招聘岗位、专利、资质证书、制造工厂、经销渠道、招投标公告、展会展商、区域高潜客群反查目标企业。
-- **候选核验、风险排查与可选触达（14 个工具）**：覆盖工商照面、企业标签、四档企业指标、关键词检索核验、工厂产线与产能、渠道属性、招聘明细、企业招投标、备案域名与官网功能模块、经营异常、法律诉讼与失信/被执行风险，以及显式授权后的公开联系方式与办公地址明细。
+- **候选核验与风险排查（13 个工具）**：覆盖工商照面、企业标签、四档企业指标、关键词检索核验、工厂产线与产能、渠道属性、招聘明细、企业招投标、备案域名与官网功能模块、经营异常、法律诉讼与失信/被执行风险，以及办公地址明细。
 
-共 **30 个工具对应 30 个旷湖数据产品**。每次调用仅向网关发起一次固定产品或单页查询（可能计费），不自动翻页、不自动重试，不在服务端保存任务计划、客户名单或运行状态。
+共 **29 个工具对应 29 个旷湖数据产品**。每次调用仅向网关发起一次固定产品或单页查询（可能计费），不自动翻页、不自动重试，不在服务端保存任务计划、客户名单或运行状态。
 
 ## 使用场景
 
@@ -115,7 +115,7 @@ python server/mcp_server.py streamable-http
 }
 ```
 
-手动调试可执行 `./start_mcp_server.sh stdio`。STDIO 的标准输出（`stdout`）专供 MCP JSON-RPC 协议帧通信；配套 `prospect-mining-skill` 启动 STDIO 时会传入 `--query-contract v1` 并校验 30 个工具的 `_meta.prospect_query_contract == "v1"`，普通 MCP 客户端可省略该参数。
+手动调试可执行 `./start_mcp_server.sh stdio`。STDIO 的标准输出（`stdout`）专供 MCP JSON-RPC 协议帧通信；配套 `prospect-mining-skill` 启动 STDIO 时会传入 `--query-contract v1` 并校验 29 个工具的 `_meta.prospect_query_contract == "v1"`，普通 MCP 客户端可省略该参数。
 
 ## Remote 与自建部署
 
@@ -134,12 +134,11 @@ python server/mcp_server.py streamable-http
   - **高筛 `filter` 不支持 `unit` 键或带单位字符串**（传参会报 `2007`）：`regCapitalRmb`/`totalPayAmount`/`totalSubscriptionAmount`/`annualTurnoverAlgV2`（字符串数值）及 `totalAssets`/`totalLiabilities`/`totalOperatingIncome`/`netProfit`/`profit`/`totalTax` 等 10 个资本/营收/年报财务字段入参实测均为**万元**；`recruitingAvgWorkingSalary` 为**元/月**；`maxRatio` 为 **`%`（0–100）**。
   - **跨接口单位区分**：轻量高筛 `simple_filter_*` 入参 `regCapitalRmbGte`/`totalPayAmountGte` 网关实测为**万元**（上限 `< 999999`，注：`server/mcp_server.py` 历史参数描述误标“人民币元”，请以网关实测万元口径为准）；`downstream_enterprises` 入参为**万元**而返回 `regCapitalRmb` 为**元**；`enterprise_base`/`factory_info` 返回金额为**元**（部分出参自带 `unit`/`origin`），请勿将出参元值直接填入高筛入参。
   - **`address` 路径格式**：高筛 `filter` 中普通省份推荐不带后缀（如 `[["广东","深圳市"]]`），直辖市必须短名 `[["北京"]]`（写 `[["北京市"]]` 静默返回 0）且下钻区县须写三级 `[["北京","北京市","海淀区"]]`（跳级写 `[["北京","海淀区"]]` 静默返回 0）；而 `simple_filter_*` 轻量高筛带行政区划后缀（如 `[["广东省","深圳市"]]`）。
-- **同步翻页与全量异步导出流程**：`prospect_query_advanced_filter_preview` 单条件组同步翻页上限为 `500` 条（`pageSize=50`、`pageIndex=1..10`）；`501–1,000` 条可互斥分片或走异步任务；**超过 `1,000` 条需要全量导出交付时**，应先调用 `prospect_query_advanced_filter_create_task`（高筛条件组创建任务，上限 `100,000` 条）取得 `taskId`，再轮询 `prospect_query_advanced_filter_task_result`（高筛条件组获取名单）查询导出进度 `status`，待任务完成返回 `url` 后下载全量清单文件并合入交付物。
+- **同步翻页与全量异步导出流程**：`prospect_query_advanced_filter_preview` 单条件组同步翻页上限为 `500` 条（`pageSize=50`、`pageIndex=1..10`）；`501–1,000` 条可互斥分片，超过 `1,000` 条需要全量导出交付时使用异步任务接口（`prospect_query_advanced_filter_create_task` 上限 `100,000` 条 → `prospect_query_advanced_filter_task_result`）。异步导出接口主要供 `prospect-mining-skill` 在高筛命中规模超过 `1,000` 家时自动调度，用户无需手动指定创建任务或轮询。
 - **主体标识与分页约定**：单企查询通常传入 `matchKeyword`，并用 `keywordType` 明确指定 `name`（默认）/ `nameId` / `regNumber` / `socialCreditCode`；关键词搜索仅返回候选列表，禁止直接默认第一条为确权主体。所有分页接口页码 `pageIndex` 从 `1` 开始，单页不等同全量；不使用的可选字段直接省略，勿传 `null`。
 - **响应与空值契约**：成功返回优先读取 `structuredContent`（结构为 `{"data": {...}}`）或解析 `content[0].text`。数值、比例保留网关原始精度，零值返回 `0` 与缺失字段严格区分；未返回数据或返回空对象时切勿自行脑补或推算。
-- **授权边界**：`prospect_query_enterprise_contacts` 仅在用户明确授权查询触达信息时调用，并须严格遵守联络合规要求。
 
-### 30 个工具清单
+### 29 个工具清单
 
 | 工具 | 上游产品 | 分类 | 分页 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -171,8 +170,7 @@ python server/mcp_server.py streamable-http
 | `prospect_query_enterprise_website` | 企业官网信息 | 核验补全 | — | 查询官网在线客服、案例展示、HTTPS 与解决方案等模块 |
 | `prospect_query_enterprise_operating_anomalies` | 经营异常 | 风险排查 | — | 查询工商经营异常列入与移出明细 |
 | `prospect_query_enterprise_litigation` | 法律诉讼风险概况 | 风险排查 | — | 查询开庭/裁判/被执行/失信/限高风险数量及明细 |
-| `prospect_query_enterprise_contacts` | 联系方式 | 可选触达 | — | 显式授权后查询公开联系方式（`0`手机/`1`座机/`2`邮箱） |
-| `prospect_query_office_details` | 办公地址明细 | 可选触达 | 每页最多 10 条 | 查询实际办公地址、来源与所在产业园区 |
+| `prospect_query_office_details` | 办公地址明细 | 核验补全 | 每页最多 10 条 | 查询实际办公地址、来源与所在产业园区 |
 
 ## 使用注意事项
 
@@ -194,10 +192,6 @@ python server/mcp_server.py streamable-http
 ### `prospect_query_advanced_filter_preview`（多条件精准高筛预览）
 
 > 帮我用高筛预览筛选广东省深圳市、东莞市属于电气机械或专用设备制造业、在营且近两年有“动力电池”或“储能”业务词的 `toB` 生产型企业，返回总命中数与第 1 页前 20 条样本。
-
-### `prospect_query_advanced_filter_create_task` & `task_result`（大池全量异步导出）
-
-> 刚才的高筛组合命中超过 1,000 家，帮我先创建异步导出任务获取 `taskId`，再轮询 `prospect_query_advanced_filter_task_result` 确认导出结果链接。
 
 ### `prospect_query_downstream_enterprises`（产业链下游潜客直推）
 
@@ -224,4 +218,4 @@ python -m py_compile server/*.py
 python -m unittest discover -s tests -v
 ```
 
-`tests/test_prospect_service.py` 使用离线构造参数与 `MockTransport` 验证全部 30 个产品路由与 236 字段高筛校验规则、计费未知故障映射、`PROSPECT_LIVE` 开关及 STDIO / Streamable HTTP 鉴权逻辑。离线测试不请求真实旷湖网关，不代表线上对接器订阅权限或账户余额状态。
+`tests/test_prospect_service.py` 使用离线构造参数与 `MockTransport` 验证全部 29 个产品路由与 236 字段高筛校验规则、计费未知故障映射、`PROSPECT_LIVE` 开关及 STDIO / Streamable HTTP 鉴权逻辑。离线测试不请求真实旷湖网关，不代表线上对接器订阅权限或账户余额状态。
