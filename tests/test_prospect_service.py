@@ -232,6 +232,39 @@ class ProspectMCPServerTest(unittest.TestCase):
         finally:
             srv.close()
 
+    def test_received_schema_errors_distinct_from_billing_unknown_and_excluded_catchreason_ok(self) -> None:
+        replies = [
+            httpx.Response(200, json={"code": "10000", "data": []}),
+            httpx.Response(200, json={"code": "10000", "data": {"wrongList": []}}),
+            httpx.Response(200, json={"code": "10000", "data": {"total": 1, "resultList": [
+                {"nameId": "e-zhz", "name": "示例企业", "catchReason": {"emailList": ["zhz@example.invalid"]}},
+            ]}}),
+        ]
+        idx = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal idx
+            resp = replies[idx]
+            idx += 1
+            return resp
+
+        srv = mcp_server.ProspectMiningMCP(enabled=True, transport=httpx.MockTransport(handler))
+        try:
+            with mock.patch.dict(os.environ, VALID_ENV, clear=True):
+                r1 = asyncio.run(srv.call_tool("prospect_query_enterprise_search", {"matchKeyword": "zhz"}))
+                self.assertTrue(r1.isError)
+                self.assertEqual(json.loads(r1.content[0].text)["code"], "upstream_schema_error")
+
+                r2 = asyncio.run(srv.call_tool("prospect_query_enterprise_search", {"matchKeyword": "zhz"}))
+                self.assertTrue(r2.isError)
+                self.assertEqual(json.loads(r2.content[0].text)["code"], "upstream_schema_error")
+
+                r3 = asyncio.run(srv.call_tool("prospect_query_enterprise_search", {"matchKeyword": "zhz"}))
+                self.assertFalse(r3.isError, r3.content)
+                self.assertEqual(r3.structuredContent["data"]["resultList"][0]["catchReason"], {})
+        finally:
+            srv.close()
+
     def test_upstream_denied_beats_empty_and_projects_valid_payloads(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             body = request.content.decode("utf-8")
