@@ -185,7 +185,7 @@ python server/mcp_server.py streamable-http
   - `internal_error`：服务内部处理异常且未确认发送上游
   - `billing_unknown`：网络超时、连接中断、上游 5xx 或响应格式不可验证；**是否计费待核，客户端绝对不得自动重发同一请求**
 - **时效与证据诚实**：高筛、标签与工商照面反映当前公开快照，招投标/异常反映历史公开事实；结果**不代表购买意向或成交概率预测**。
-- **配套全流程客户端**：需要前置调研、多高筛组合、AI 逐企研判、6-Sheet 中文 Excel 与 HUD 作战大屏报告交付时，请搭配 `prospect-mining-skill` 使用。
+- **配套全流程客户端**：需要前置调研、多高筛组合、AI 逐企研判、6-Sheet 中文 Excel 与 交互式筛选分析报告交付时，请搭配 `prospect-mining-skill` 使用。
 
 ## 使用提问示例
 
